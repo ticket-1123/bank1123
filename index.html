@@ -1,0 +1,618 @@
+﻿<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>我的銀行 - 遊戲大廳</title>
+    <style>
+        body { font-family: '微軟正黑體', sans-serif; text-align: center; padding: 20px; background-color: #f4f4f9; margin: 0; }
+        .container { max-width: 500px; margin: 0 auto; background: white; padding: 20px; border-radius: 10px; box-shadow: 0 4px 8px rgba(0,0,0,0.1); margin-bottom: 20px; }
+        input { width: 90%; padding: 10px; margin: 10px 0; border: 1px solid #ccc; border-radius: 5px; box-sizing: border-box; }
+        button { padding: 10px; margin: 5px; cursor: pointer; border: none; border-radius: 5px; color: white; font-weight: bold; background-color: #007BFF; }
+        button:hover { opacity: 0.8; }
+        
+        #loginBtn { width: 90%; font-size: 16px; }
+        #statusMessage { margin-top: 15px; color: red; font-size: 14px; }
+        
+        /* 遊戲主要區域 */
+        #gameArea { display: none; text-align: left; }
+        .header-info { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #eee; padding-bottom: 10px; margin-bottom: 10px;}
+        .header-info h2 { margin: 0; font-size: 18px; color: #333; }
+        
+        /* 分頁導覽列 */
+        .nav-tabs { display: flex; justify-content: space-around; background-color: #e9ecef; border-radius: 5px; padding: 5px; margin-bottom: 15px; }
+        .nav-btn { background: none; color: #495057; width: 25%; font-size: 14px; padding: 8px 0; margin: 0; border-radius: 5px; }
+        .nav-btn.active { background-color: #fff; color: #007BFF; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+        
+        /* 各分頁內容區 */
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+        
+        /* 資訊面板 */
+        .stats-box { background: #e2f0d9; padding: 15px; border-radius: 8px; margin-bottom: 15px; box-shadow: inset 0 2px 4px rgba(0,0,0,0.05); }
+        .stats-box p { margin: 5px 0; }
+        .stats-box span { font-weight: bold; color: #28a745; font-size: 18px;}
+        
+        /* 運動按鈕 */
+        #walkBtn { width: 100%; background-color: #ff9800; padding: 15px; font-size: 18px; margin-bottom: 5px;}
+        #walkBtn.active { background-color: #4CAF50; }
+        #speedDisplay { font-size: 12px; color: gray; text-align: right; margin-bottom: 10px;}
+
+        /* 卡片清單樣式 (商店、背包、拍賣) */
+        .item-list { display: flex; flex-direction: column; gap: 10px; }
+        .item-card { border: 1px solid #ddd; padding: 10px; border-radius: 5px; background: #fff; display: flex; flex-direction: column; }
+        .item-card-header { display: flex; justify-content: space-between; font-weight: bold; margin-bottom: 5px;}
+        .item-desc { font-size: 12px; color: #666; margin-bottom: 10px; }
+        .item-actions { display: flex; gap: 5px; justify-content: flex-end; }
+        .item-actions button { padding: 5px 10px; font-size: 12px; margin: 0;}
+        
+        .btn-buy { background-color: #28a745; }
+        .btn-use { background-color: #17a2b8; }
+        .btn-sell { background-color: #ffc107; color: #333; }
+        .btn-drop { background-color: #dc3545; }
+
+        /* 老闆專區樣式 */
+        #adminArea { display: none; background: #ffebee; border: 2px solid #f44336; margin-bottom: 20px;}
+        #adminArea h2 { color: #d32f2f; margin-top: 0; }
+        .admin-row { display: flex; justify-content: space-between; align-items: center; }
+        .admin-row input { width: 60%; margin: 5px 0; }
+        .admin-row button { width: 35%; margin: 5px 0; background-color: #607d8b; }
+        .create-player-box { background-color: #fff3e0; padding: 10px; border-radius: 5px; margin-bottom: 15px; border: 1px dashed #ff9800; }
+        #btnCreatePlayer { background-color: #28a745; width: 100%; margin: 10px 0 0 0; }
+        #adminStatus { color: #d32f2f; font-weight: bold; margin-top: 10px; font-size: 14px; text-align: center;}
+    </style>
+</head>
+<body>
+
+    <!-- 登入區塊 -->
+    <div class="container" id="loginBox">
+        <h2>🏦 我的銀行</h2>
+        <input type="text" id="username" placeholder="請輸入遊戲帳號">
+        <input type="password" id="password" placeholder="請輸入密碼">
+        <br>
+        <button id="loginBtn">登入遊戲</button>
+        <div id="statusMessage"></div>
+    </div>
+
+    <!-- 👑 老闆專屬控制台 -->
+    <div class="container" id="adminArea">
+        <h2>👑 老闆控制台</h2>
+        <div class="create-player-box">
+            <h3 style="margin-top: 0; color: #e65100;">🆕 發行新帳號</h3>
+            <input type="text" id="newPlayerName" placeholder="新玩家的帳號名稱" style="width: 90%;">
+            <input type="text" id="newPlayerPass" placeholder="設定預設密碼" style="width: 90%;">
+            <button id="btnCreatePlayer">註冊新玩家</button>
+        </div>
+        <hr style="border: 1px solid #f44336; margin: 15px 0;">
+        <p style="font-size: 12px; color: gray; margin-bottom: 5px;">🔧 管理現有玩家</p>
+        <input type="text" id="targetPlayer" placeholder="👉 請先輸入要操作的玩家帳號" style="border: 2px solid #f44336; margin-left: 5%;">
+        <div class="admin-row"><input type="number" id="adminSetWallet" placeholder="設定身上的錢"><button id="btnSetWallet">修改金錢</button></div>
+        <div class="admin-row"><input type="text" id="adminSetPassword" placeholder="強制設定新密碼"><button id="btnSetPassword">修改密碼</button></div>
+        <button id="btnDeletePlayer" style="width: 100%; background-color: #d32f2f; margin-top: 15px;">🗑️ 永久刪除該玩家</button>
+        <div id="adminStatus"></div>
+    </div>
+
+    <!-- 遊戲主要區域 -->
+    <div class="container" id="gameArea">
+        <div class="header-info">
+            <h2 id="userAccountDisplay">玩家，歡迎回來！</h2>
+            <button id="logoutBtn" style="background-color: #dc3545; padding: 5px 10px; font-size: 12px;">登出</button>
+        </div>
+        
+        <!-- 頂部資訊面板 -->
+        <div class="stats-box">
+            <p>💰 身上的錢：<span id="walletDisplay">0</span> 元</p>
+            <p>🏦 銀行的錢：<span id="bankDisplay">0</span> 元</p>
+            <p>📍 累積距離：<span id="distanceDisplay" style="color:#007BFF">0</span> 公尺</p>
+        </div>
+
+        <!-- 導覽列 -->
+        <div class="nav-tabs">
+            <button class="nav-btn active" onclick="switchTab('tab-home')">首頁</button>
+            <button class="nav-btn" onclick="switchTab('tab-shop')">商店</button>
+            <button class="nav-btn" onclick="switchTab('tab-bag')">我的背包</button>
+            <button class="nav-btn" onclick="switchTab('tab-market')">拍賣場</button>
+        </div>
+
+        <!-- 【分頁1：首頁 (運動)】 -->
+        <div id="tab-home" class="tab-content active">
+            <button id="walkBtn">🏃 開始運動</button>
+            <div id="speedDisplay">目前時速：0 km/h</div>
+            <p style="font-size: 12px; color: gray; text-align: center;">(時速低於 12km/h 時，每走 2 公尺可獲得 1 元)</p>
+            <div id="buffStatusDisplay" style="font-size: 13px; color: #d32f2f; text-align: center; font-weight: bold; margin-top: 10px;"></div>
+        </div>
+
+        <!-- 【分頁2：商店】 -->
+        <div id="tab-shop" class="tab-content">
+            <h3 style="margin-top: 0;">🛒 系統商店</h3>
+            <div class="item-list" id="shopList">
+                <!-- 商店商品由 JS 動態產生 -->
+            </div>
+        </div>
+
+        <!-- 【分頁3：我的背包】 -->
+        <div id="tab-bag" class="tab-content">
+            <h3 style="margin-top: 0;">🎒 我的物品</h3>
+            <div class="item-list" id="bagList">
+                <!-- 背包物品由 JS 動態產生 -->
+            </div>
+        </div>
+
+        <!-- 【分頁4：拍賣場】 -->
+        <div id="tab-market" class="tab-content">
+            <h3 style="margin-top: 0;">⚖️ 玩家拍賣場</h3>
+            <button id="refreshMarketBtn" style="width:100%; margin-bottom:10px; background-color:#6c757d;">🔄 重新整理拍賣場</button>
+            <div class="item-list" id="marketList">
+                <!-- 拍賣場物品由 JS 動態產生 -->
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-app.js";
+        // 引入了更多資料庫操作功能，包含 collection, getDocs, addDoc, deleteDoc
+        import { getFirestore, doc, setDoc, getDoc, updateDoc, deleteDoc, collection, getDocs, addDoc } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
+
+        const firebaseConfig = {
+  apiKey: "AIzaSyAtYpQVBpmCCiZuM5-pB-aUoyEqgR95_cU",
+  authDomain: "bank-35ca5.firebaseapp.com",
+  projectId: "bank-35ca5",
+  storageBucket: "bank-35ca5.firebasestorage.app",
+  messagingSenderId: "76264460758",
+  appId: "1:76264460758:web:37f559aacbd2777ec39477",
+  measurementId: "G-DH7DZTH27F"
+};
+
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+
+        // --- 全域變數 ---
+        let currentUser = null;
+        let playerData = { wallet_money: 0, bank_money: 0, walked_m: 0, inventory: [], buff_guard: 0, buff_lock: 0 };
+        let watchId = null; let lastLat = null; let lastLon = null; let lastTime = 0; let pendingMeters = 0;
+
+        // --- 商店設定資料 ---
+        const shopItems = [
+            { id: 'item_guard', name: '菁英保全', price: 1000, desc: '防禦機率減少 3/10 (持續 3 天)' },
+            { id: 'item_lock', name: '超強密碼鎖', price: 3000, desc: '防禦機率減少 1/2 (持續 3 天)' },
+            { id: 'item_cape', name: '世界披風', price: 600, desc: '30% 機率偷取隨機玩家 15% 存款。失敗則財產歸零。' },
+            { id: 'item_thief', name: '史詩級大盜', price: 850, desc: '50% 機率偷取隨機玩家 30% 存款。失敗則財產歸零。' }
+        ];
+
+        // --- 介面元素 ---
+        const loginBox = document.getElementById('loginBox');
+        const gameArea = document.getElementById('gameArea');
+        const adminArea = document.getElementById('adminArea');
+        const statusMessage = document.getElementById('statusMessage');
+
+        // --- 檢查登入狀態 ---
+        const savedUser = localStorage.getItem("myBankUser");
+        if (savedUser) loadGameData(savedUser);
+
+        // ==========================================
+        // 登入邏輯 (包含老闆後門)
+        // ==========================================
+        document.getElementById('loginBtn').addEventListener('click', async () => {
+            const user = document.getElementById('username').value.trim();
+            const pass = document.getElementById('password').value;
+            if (!user || !pass) return alert("請輸入帳號密碼！");
+            
+            statusMessage.style.color = "black"; statusMessage.innerText = "連線中...";
+            try {
+                const playerRef = doc(db, "Players", user);
+                const snap = await getDoc(playerRef);
+                
+                if (snap.exists()) {
+                    if (snap.data().password === pass) {
+                        localStorage.setItem("myBankUser", user);
+                        loadGameData(user);
+                    } else {
+                        statusMessage.style.color = "red"; statusMessage.innerText = "帳號或密碼錯誤！";
+                    }
+                } else {
+                    if (user === "銀行老闆") {
+                        await setDoc(playerRef, { password: pass, wallet_money: 0, bank_money: 0, walked_m: 0, inventory: [], buff_guard: 0, buff_lock: 0 });
+                        localStorage.setItem("myBankUser", user); loadGameData(user);
+                    } else {
+                        statusMessage.style.color = "red"; statusMessage.innerText = "查無此帳號，請向銀行老闆申請！";
+                    }
+                }
+            } catch (error) {
+                statusMessage.style.color = "red"; statusMessage.innerText = "連線失敗，請檢查網路或 F12 錯誤訊息。";
+                console.error(error);
+            }
+        });
+
+        document.getElementById('logoutBtn').addEventListener('click', () => {
+            stopTracking(); localStorage.removeItem("myBankUser");
+            gameArea.style.display = 'none'; adminArea.style.display = 'none'; loginBox.style.display = 'block';
+            currentUser = null; document.getElementById('username').value = ''; document.getElementById('password').value = '';
+        });
+
+        // ==========================================
+        // 載入遊戲資料與畫面更新
+        // ==========================================
+        async function loadGameData(username) {
+            currentUser = username;
+            loginBox.style.display = 'none'; gameArea.style.display = 'block';
+            
+            // 稱呼修改在這裡！
+            if (username === "銀行老闆") {
+                document.getElementById('userAccountDisplay').innerText = "老闆，歡迎巡視！";
+                adminArea.style.display = 'block';
+            } else {
+                document.getElementById('userAccountDisplay').innerText = "玩家 " + username + "，歡迎回來！";
+                adminArea.style.display = 'none';
+            }
+
+            // 抓取資料庫
+            const snap = await getDoc(doc(db, "Players", username));
+            if (snap.exists()) {
+                const data = snap.data();
+                playerData.wallet_money = data.wallet_money || 0;
+                playerData.bank_money = data.bank_money || 0;
+                playerData.walked_m = data.walked_m || 0;
+                playerData.inventory = data.inventory || [];
+                playerData.buff_guard = data.buff_guard || 0;
+                playerData.buff_lock = data.buff_lock || 0;
+                
+                updateTopStats();
+                renderShop();
+                renderBag();
+                checkBuffs();
+            }
+        }
+
+        // 更新頂部金額顯示
+        function updateTopStats() {
+            document.getElementById('walletDisplay').innerText = playerData.wallet_money;
+            document.getElementById('bankDisplay').innerText = playerData.bank_money;
+            document.getElementById('distanceDisplay').innerText = Math.floor(playerData.walked_m);
+            // 同步上傳到資料庫
+            updateDoc(doc(db, "Players", currentUser), { 
+                wallet_money: playerData.wallet_money, walked_m: playerData.walked_m, inventory: playerData.inventory 
+            });
+        }
+
+        // 檢查防禦狀態是否生效
+        function checkBuffs() {
+            let now = Date.now();
+            let msgs = [];
+            if (playerData.buff_guard > now) msgs.push("🛡️ 菁英保全保護中");
+            if (playerData.buff_lock > now) msgs.push("🔒 超強密碼鎖保護中");
+            document.getElementById('buffStatusDisplay').innerText = msgs.join(" | ");
+        }
+
+        // ==========================================
+        // 分頁切換功能
+        // ==========================================
+        window.switchTab = function(tabId) {
+            document.querySelectorAll('.tab-content').forEach(tab => tab.classList.remove('active'));
+            document.querySelectorAll('.nav-btn').forEach(btn => btn.classList.remove('active'));
+            document.getElementById(tabId).classList.add('active');
+            event.target.classList.add('active');
+            
+            if(tabId === 'tab-market') loadMarket(); // 切換到拍賣場時自動重新載入
+        }
+
+        // ==========================================
+        // 商店系統
+        // ==========================================
+        function renderShop() {
+            const list = document.getElementById('shopList');
+            list.innerHTML = '';
+            shopItems.forEach(item => {
+                list.innerHTML += `
+                    <div class="item-card">
+                        <div class="item-card-header"><span>${item.name}</span><span style="color:#28a745">$${item.price}</span></div>
+                        <div class="item-desc">${item.desc}</div>
+                        <div class="item-actions">
+                            <button class="btn-buy" onclick="buyItem('${item.id}')">購買</button>
+                        </div>
+                    </div>
+                `;
+            });
+        }
+
+        window.buyItem = async function(itemId) {
+            const itemTemp = shopItems.find(i => i.id === itemId);
+            if (playerData.wallet_money < itemTemp.price) return alert("身上的錢不夠！請多去運動賺錢。");
+            
+            if(confirm(`確定要花 ${itemTemp.price} 元購買 [${itemTemp.name}] 嗎？`)) {
+                playerData.wallet_money -= itemTemp.price;
+                // 給予物品一個獨一無二的 uid
+                const newItem = { uid: 'inv_' + Date.now() + Math.floor(Math.random()*100), id: itemTemp.id, name: itemTemp.name, desc: itemTemp.desc };
+                playerData.inventory.push(newItem);
+                
+                updateTopStats();
+                renderBag();
+                alert(`成功購買 ${itemTemp.name}！已放入背包。`);
+            }
+        }
+
+        // ==========================================
+        // 背包系統 (使用、丟棄、拍賣)
+        // ==========================================
+        function renderBag() {
+            const list = document.getElementById('bagList');
+            list.innerHTML = '';
+            if (playerData.inventory.length === 0) {
+                list.innerHTML = '<p style="color:gray; text-align:center;">背包空空如也</p>'; return;
+            }
+            playerData.inventory.forEach(item => {
+                list.innerHTML += `
+                    <div class="item-card">
+                        <div class="item-card-header"><span>${item.name}</span></div>
+                        <div class="item-desc">${item.desc}</div>
+                        <div class="item-actions">
+                            <button class="btn-use" onclick="useItem('${item.uid}')">使用</button>
+                            <button class="btn-sell" onclick="auctionItem('${item.uid}')">拍賣</button>
+                            <button class="btn-drop" onclick="dropItem('${item.uid}')">丟棄</button>
+                        </div>
+                    </div>
+                `;
+            });
+        }
+
+        window.dropItem = function(uid) {
+            if(confirm("確定要丟棄這個物品嗎？丟掉就沒了喔！")) {
+                playerData.inventory = playerData.inventory.filter(i => i.uid !== uid);
+                updateTopStats(); renderBag();
+            }
+        }
+
+        window.auctionItem = async function(uid) {
+            const itemIndex = playerData.inventory.findIndex(i => i.uid === uid);
+            if (itemIndex === -1) return;
+            const itemToSell = playerData.inventory[itemIndex];
+            
+            const priceStr = prompt(`請輸入你要拍賣 [${itemToSell.name}] 的價格：`);
+            if (!priceStr) return;
+            const price = parseInt(priceStr);
+            if (isNaN(price) || price <= 0) return alert("請輸入有效的金額！");
+
+            statusMessage.innerText = "上架拍賣中...";
+            try {
+                // 加到拍賣場資料庫
+                await addDoc(collection(db, "Auctions"), {
+                    seller: currentUser,
+                    item_id: itemToSell.id,
+                    item_name: itemToSell.name,
+                    item_desc: itemToSell.desc,
+                    price: price,
+                    timestamp: Date.now()
+                });
+                // 從背包移除
+                playerData.inventory.splice(itemIndex, 1);
+                updateTopStats(); renderBag();
+                alert("拍賣上架成功！可以去拍賣場查看。");
+                statusMessage.innerText = "";
+            } catch (e) { alert("拍賣失敗：" + e.message); }
+        }
+
+        // --- 核心：使用物品邏輯 ---
+        window.useItem = async function(uid) {
+            const itemIndex = playerData.inventory.findIndex(i => i.uid === uid);
+            const item = playerData.inventory[itemIndex];
+            
+            if (item.id === 'item_guard') {
+                playerData.buff_guard = Date.now() + (3 * 24 * 60 * 60 * 1000); // 3天
+                alert("【菁英保全】已啟動！未來 3 天內被偷竊的機率減少 3/10。");
+                finishUseItem(itemIndex);
+            } 
+            else if (item.id === 'item_lock') {
+                playerData.buff_lock = Date.now() + (3 * 24 * 60 * 60 * 1000); // 3天
+                alert("【超強密碼鎖】已啟動！未來 3 天內被偷竊的機率減少 1/2。");
+                finishUseItem(itemIndex);
+            }
+            else if (item.id === 'item_cape' || item.id === 'item_thief') {
+                if(!confirm(`確定要使用【${item.name}】去偷別人的銀行嗎？失敗的話財產會歸零喔！`)) return;
+                
+                // 抓取所有玩家來當目標
+                const playersSnap = await getDocs(collection(db, "Players"));
+                let targets = [];
+                playersSnap.forEach(doc => {
+                    // 不能偷自己，不能偷老闆
+                    if (doc.id !== currentUser && doc.id !== "銀行老闆") targets.push({ id: doc.id, ...doc.data() });
+                });
+
+                if (targets.length === 0) return alert("系統裡還沒有其他玩家可以偷！");
+                
+                // 隨機選一個衰鬼
+                const target = targets[Math.floor(Math.random() * targets.length)];
+                
+                // 計算成功率
+                let baseChance = (item.id === 'item_cape') ? 0.3 : 0.5; // 披風30%, 大盜50%
+                let stealPercent = (item.id === 'item_cape') ? 0.15 : 0.30; // 披風15%, 大盜30%
+                
+                // 計算對方的防禦減免
+                let finalChance = baseChance;
+                let now = Date.now();
+                if (target.buff_guard && target.buff_guard > now) finalChance *= (1 - 3/10); // 減少 3/10
+                if (target.buff_lock && target.buff_lock > now) finalChance *= (1 - 1/2);    // 減少 1/2
+
+                // 骰骰子判定！
+                let roll = Math.random();
+                if (roll < finalChance) {
+                    // 偷竊成功！
+                    let stealMoney = Math.floor((target.bank_money || 0) * stealPercent);
+                    playerData.wallet_money += stealMoney;
+                    alert(`🎊 偷竊大成功！你從隨機玩家身上偷到了 ${stealMoney} 元！`);
+                    // 扣除對方的錢
+                    await updateDoc(doc(db, "Players", target.id), { bank_money: target.bank_money - stealMoney });
+                } else {
+                    // 偷竊失敗！財產歸零
+                    playerData.wallet_money = 0;
+                    playerData.bank_money = 0;
+                    alert(`🚨 偷竊失敗被抓到了！你的身上與銀行存款全部被沒收歸零！`);
+                }
+                finishUseItem(itemIndex);
+            }
+        }
+
+        // 使用完畢後移除物品並存檔
+        async function finishUseItem(index) {
+            playerData.inventory.splice(index, 1);
+            await updateDoc(doc(db, "Players", currentUser), { 
+                inventory: playerData.inventory,
+                buff_guard: playerData.buff_guard,
+                buff_lock: playerData.buff_lock,
+                wallet_money: playerData.wallet_money,
+                bank_money: playerData.bank_money
+            });
+            updateTopStats(); renderBag(); checkBuffs();
+        }
+
+        // ==========================================
+        // 拍賣場系統
+        // ==========================================
+        document.getElementById('refreshMarketBtn').addEventListener('click', loadMarket);
+
+        async function loadMarket() {
+            const list = document.getElementById('marketList');
+            list.innerHTML = '讀取中...';
+            try {
+                const querySnapshot = await getDocs(collection(db, "Auctions"));
+                list.innerHTML = '';
+                if (querySnapshot.empty) {
+                    list.innerHTML = '<p style="color:gray; text-align:center;">目前沒有玩家拍賣物品</p>'; return;
+                }
+                querySnapshot.forEach((doc) => {
+                    const auction = doc.data();
+                    const aucId = doc.id;
+                    // 如果是自己賣的，顯示「取消拍賣」
+                    let actionHtml = '';
+                    if (auction.seller === currentUser) {
+                        actionHtml = `<button style="background-color:#6c757d;" onclick="cancelAuction('${aucId}')">取消下架</button>`;
+                    } else {
+                        actionHtml = `<button class="btn-buy" onclick="buyAuction('${aucId}', '${auction.seller}', '${auction.item_id}', '${auction.item_name}', '${auction.item_desc}', ${auction.price})">購買</button>`;
+                    }
+                    
+                    list.innerHTML += `
+                        <div class="item-card">
+                            <div class="item-card-header">
+                                <span>${auction.item_name} <span style="font-size:10px; color:gray">(賣家:${auction.seller})</span></span>
+                                <span style="color:#ff9800">$${auction.price}</span>
+                            </div>
+                            <div class="item-desc">${auction.item_desc}</div>
+                            <div class="item-actions">${actionHtml}</div>
+                        </div>
+                    `;
+                });
+            } catch (e) { list.innerHTML = '讀取失敗'; console.error(e); }
+        }
+
+        window.buyAuction = async function(aucId, seller, itemId, itemName, itemDesc, price) {
+            if (playerData.wallet_money < price) return alert("身上的錢不夠買這個拍賣品！");
+            if (!confirm(`確定要花 ${price} 元跟玩家 [${seller}] 購買 ${itemName} 嗎？`)) return;
+
+            try {
+                // 1. 扣自己錢，加物品
+                playerData.wallet_money -= price;
+                playerData.inventory.push({ uid: 'inv_' + Date.now(), id: itemId, name: itemName, desc: itemDesc });
+                updateTopStats(); renderBag();
+                
+                // 2. 給賣家錢 (去抓賣家的資料庫並更新)
+                const sellerRef = doc(db, "Players", seller);
+                const sellerSnap = await getDoc(sellerRef);
+                if(sellerSnap.exists()) {
+                    let sellerWallet = sellerSnap.data().wallet_money || 0;
+                    await updateDoc(sellerRef, { wallet_money: sellerWallet + price });
+                }
+                
+                // 3. 刪除拍賣紀錄
+                await deleteDoc(doc(db, "Auctions", aucId));
+                
+                alert(`成功買下 ${itemName}！`);
+                loadMarket();
+            } catch (e) { alert("交易發生錯誤：" + e.message); }
+        }
+
+        window.cancelAuction = async function(aucId) {
+            try {
+                // 重新把東西放回背包
+                const docSnap = await getDoc(doc(db, "Auctions", aucId));
+                if(docSnap.exists()){
+                    const data = docSnap.data();
+                    playerData.inventory.push({ uid: 'inv_' + Date.now(), id: data.item_id, name: data.item_name, desc: data.item_desc });
+                    updateTopStats(); renderBag();
+                    await deleteDoc(doc(db, "Auctions", aucId));
+                    alert("已取消拍賣，物品退回背包。");
+                    loadMarket();
+                }
+            } catch (e) { alert("取消失敗：" + e.message); }
+        }
+
+        // ==========================================
+        // 運動走路系統 (與之前相同)
+        // ==========================================
+        const walkBtn = document.getElementById('walkBtn');
+        const speedText = document.getElementById('speedDisplay');
+        walkBtn.addEventListener('click', () => { watchId ? stopTracking() : startTracking(); });
+
+        function startTracking() {
+            if (!navigator.geolocation) return alert("你的裝置不支援 GPS 定位！");
+            walkBtn.innerText = "🛑 停止運動"; walkBtn.classList.add("active");
+            lastLat = null; lastLon = null; lastTime = 0; pendingMeters = 0;
+            watchId = navigator.geolocation.watchPosition(handlePositionUpdate, 
+                (error) => { alert("無法取得定位！"); stopTracking(); }, 
+                { enableHighAccuracy: true, maximumAge: 0 });
+        }
+
+        function stopTracking() {
+            if (watchId) navigator.geolocation.clearWatch(watchId);
+            watchId = null; walkBtn.innerText = "🏃 開始運動"; walkBtn.classList.remove("active");
+            speedText.innerText = "目前時速：0 km/h";
+        }
+
+        function handlePositionUpdate(position) {
+            const currentLat = position.coords.latitude; const currentLon = position.coords.longitude; const currentTime = position.timestamp;
+            if (lastLat !== null) {
+                const distMeters = calculateDistance(lastLat, lastLon, currentLat, currentLon);
+                const timeDiffHours = (currentTime - lastTime) / (1000 * 60 * 60);
+                const speedKmH = timeDiffHours > 0 ? (distMeters / 1000) / timeDiffHours : 0;
+                speedText.innerText = `目前時速：${speedKmH.toFixed(1)} km/h`;
+
+                if (speedKmH < 12 && distMeters > 0) {
+                    pendingMeters += distMeters; playerData.walked_m += distMeters;
+                    let earnedMoney = Math.floor(pendingMeters / 2);
+                    if (earnedMoney > 0) {
+                        playerData.wallet_money += earnedMoney; pendingMeters -= (earnedMoney * 2);
+                        updateTopStats();
+                    }
+                }
+            }
+            lastLat = currentLat; lastLon = currentLon; lastTime = currentTime;
+        }
+
+        function calculateDistance(lat1, lon1, lat2, lon2) {
+            const R = 6371e3; const φ1 = lat1 * Math.PI / 180; const φ2 = lat2 * Math.PI / 180;
+            const Δφ = (lat2 - lat1) * Math.PI / 180; const Δλ = (lon2 - lon1) * Math.PI / 180;
+            const a = Math.sin(Δφ/2) * Math.sin(Δφ/2) + Math.cos(φ1) * Math.cos(φ2) * Math.sin(Δλ/2) * Math.sin(Δλ/2);
+            return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a)); 
+        }
+
+        // ==========================================
+        // 👑 老闆註冊功能 (包含初始化玩家資料)
+        // ==========================================
+        document.getElementById('btnCreatePlayer').addEventListener('click', async () => {
+            if (currentUser !== "銀行老闆") return;
+            const newUser = document.getElementById('newPlayerName').value.trim();
+            const newPass = document.getElementById('newPlayerPass').value;
+            if (!newUser || !newPass) return document.getElementById('adminStatus').innerText = "請輸入帳號與密碼！";
+
+            const playerRef = doc(db, "Players", newUser);
+            const snap = await getDoc(playerRef);
+            if (snap.exists()) {
+                document.getElementById('adminStatus').style.color = "red";
+                document.getElementById('adminStatus').innerText = "帳號已存在！"; return;
+            }
+
+            await setDoc(playerRef, { password: newPass, wallet_money: 0, bank_money: 0, walked_m: 0, inventory: [], buff_guard: 0, buff_lock: 0 });
+            document.getElementById('adminStatus').style.color = "green";
+            document.getElementById('adminStatus').innerText = `成功發行新帳號：[${newUser}]`;
+            document.getElementById('newPlayerName').value = ''; document.getElementById('newPlayerPass').value = '';
+        });
+    </script>
+</body>
+</html>
